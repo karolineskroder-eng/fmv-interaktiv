@@ -1,0 +1,314 @@
+
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FMV interaktiv prototype</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #f3f0ea;
+      color: #181818;
+    }
+    .wrap {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    .eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: #7a6d55;
+      margin-bottom: 10px;
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 5vw, 46px);
+      line-height: 1.02;
+    }
+    .standfirst {
+      margin: 0 0 18px;
+      font-size: clamp(16px, 2vw, 20px);
+      line-height: 1.45;
+      max-width: 820px;
+    }
+    .help {
+      display: inline-block;
+      background: #111;
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 999px;
+      font-size: 14px;
+      margin-bottom: 16px;
+    }
+    .stage {
+      position: relative;
+      border-radius: 18px;
+      overflow: hidden;
+      background: #ddd;
+      box-shadow: 0 18px 40px rgba(0,0,0,.12);
+    }
+    .stage img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    .click {
+      position: absolute;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+      z-index: 5;
+    }
+    .click:focus-visible {
+      outline: 3px solid #111;
+      outline-offset: 4px;
+      border-radius: 12px;
+    }
+    .pulse {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      background: #ffe400;
+      border: 3px solid #111;
+      border-radius: 999px;
+      box-shadow: 0 0 0 0 rgba(255, 228, 0, .95);
+      animation: pulse 1.8s infinite;
+    }
+    .pulse::after {
+      content: "";
+      position: absolute;
+      inset: -8px;
+      border: 2px dashed rgba(17,17,17,.65);
+      border-radius: 999px;
+    }
+    .label {
+      position: absolute;
+      left: 32px;
+      top: -6px;
+      background: rgba(17,17,17,.88);
+      color: #fff;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 3;
+    }
+    .region {
+      position: absolute;
+      border: 8px solid #ff2b2b;
+      border-radius: 999px;
+      opacity: 0;
+      transform: scale(.96);
+      transition: opacity .35s ease, transform .35s ease;
+      box-shadow: 0 0 0 4px rgba(255,255,255,.18) inset;
+    }
+    .arrow {
+      position: absolute;
+      width: 14%;
+      height: 14%;
+      border-right: 16px solid #ffe400;
+      border-bottom: 16px solid #ffe400;
+      opacity: 0;
+      transition: opacity .35s ease;
+      filter: drop-shadow(0 3px 3px rgba(0,0,0,.35));
+    }
+    .active .region,
+    .active .arrow {
+      opacity: 1;
+      transform: scale(1);
+    }
+    .panel {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-top: 16px;
+      background: #fff;
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 10px 28px rgba(0,0,0,.08);
+    }
+    .step {
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: #856f31;
+    }
+    .title {
+      font-size: clamp(22px, 3vw, 30px);
+      line-height: 1.08;
+      font-weight: 800;
+      margin: 0;
+    }
+    .text {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.55;
+      max-width: 850px;
+    }
+    .buttons {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+    .buttons button {
+      appearance: none;
+      border: 0;
+      cursor: pointer;
+      padding: 10px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 14px;
+      background: #efe8d7;
+      color: #111;
+    }
+    .buttons button.active-btn {
+      background: #111;
+      color: #fff;
+    }
+    .credit {
+      margin-top: 12px;
+      font-size: 13px;
+      color: #666;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(255,228,0,.8); }
+      70% { box-shadow: 0 0 0 18px rgba(255,228,0,0); }
+      100% { box-shadow: 0 0 0 0 rgba(255,228,0,0); }
+    }
+    @media (max-width: 760px) {
+      .wrap { padding: 12px; }
+      .label {
+        font-size: 12px;
+        padding: 6px 9px;
+        left: 28px;
+      }
+      .pulse {
+        width: 20px;
+        height: 20px;
+      }
+      .region {
+        border-width: 5px;
+      }
+      .arrow {
+        border-right-width: 10px;
+        border-bottom-width: 10px;
+      }
+      .text {
+        font-size: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="eyebrow">Prototype for embed-test</div>
+    <h1>Trykk deg gjennom FMV-planene</h1>
+    <p class="standfirst">Dette er en enkel test: Leseren klikker på punktene i bildet og får frem det som skal fremheves. Først boligplanene. Deretter områdene som skal bli mer levende med møteplasser, marina og restauranter.</p>
+    <div class="help">Trykk på de gule punktene i bildet</div>
+
+    <div class="stage" id="stage">
+      <img src="fmv-bilde.png" alt="Illustrasjon av FMV-området i Fredrikstad med planlagt utbygging." />
+
+      <!-- Punkt 1 -->
+      <button class="click" data-step="1" aria-label="Vis punkt 1" style="left: 28%; top: 23%; width: 16%; height: 14%;">
+        <span class="pulse" style="left: 2%; top: 4%;"></span>
+        <span class="label">Punkt 1</span>
+      </button>
+
+      <!-- Punkt 2 -->
+      <button class="click" data-step="2" aria-label="Vis punkt 2" style="left: 42%; top: 58%; width: 18%; height: 18%;">
+        <span class="pulse" style="left: 4%; top: 8%;"></span>
+        <span class="label">Punkt 2</span>
+      </button>
+
+      <!-- Overlays -->
+      <div class="overlay" id="overlay-1">
+        <div class="region" style="left: 16%; top: 18%; width: 48%; height: 29%;"></div>
+        <div class="region" style="left: 55%; top: 58%; width: 37%; height: 24%;"></div>
+      </div>
+
+      <div class="overlay" id="overlay-2">
+        <div class="region" style="left: 34%; top: 67%; width: 8%; height: 12%; border-radius: 18px;"></div>
+        <div class="region" style="left: 43%; top: 63%; width: 17%; height: 18%; border-radius: 20px;"></div>
+        <div class="region" style="left: 0.8%; top: 75%; width: 18%; height: 18%; border-radius: 20px;"></div>
+        <div class="region" style="left: 61%; top: 31%; width: 26%; height: 16%; border-radius: 20px;"></div>
+        <div class="region" style="left: 74%; top: 41%; width: 22%; height: 13%; border-radius: 20px;"></div>
+
+        <div class="arrow" style="left: 37%; top: 55%; transform: rotate(55deg);"></div>
+        <div class="arrow" style="left: 50%; top: 53%; transform: rotate(20deg);"></div>
+        <div class="arrow" style="left: 14%; top: 69%; transform: rotate(-35deg);"></div>
+        <div class="arrow" style="left: 69%; top: 22%; transform: rotate(45deg);"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="step" id="stepLabel">Punkt 1</div>
+      <h2 class="title" id="title">Mer enn 1300 boliger</h2>
+      <p class="text" id="text">Her markeres de to store boligområdene i illustrasjonen. Dette er den delen av prosjektet som handler om selve utbyggingen: nye leiligheter i stor skala, tett på vannet og tett på byen.</p>
+      <div class="buttons">
+        <button class="jump active-btn" data-step="1">Vis punkt 1</button>
+        <button class="jump" data-step="2">Vis punkt 2</button>
+      </div>
+      <div class="credit">Testprototype laget for embed i CUE.</div>
+    </div>
+  </div>
+
+  <script>
+    const data = {
+      1: {
+        step: "Punkt 1",
+        title: "Mer enn 1300 boliger",
+        text: "Her markeres de to store boligområdene i illustrasjonen. Dette er den delen av prosjektet som handler om selve utbyggingen: nye leiligheter i stor skala, tett på vannet og tett på byen."
+      },
+      2: {
+        step: "Punkt 2",
+        title: "Parker, marina, restauranter og møteplasser",
+        text: "Her fremheves andre deler av prosjektet: områdene mellom byggene, den gule hallen, plassene ved vannet og sonene som skal gjøre FMV til mer enn bare boliger. Tanken er å lage en ny bydel folk faktisk bruker."
+      }
+    };
+
+    const overlays = {
+      1: document.getElementById("overlay-1"),
+      2: document.getElementById("overlay-2")
+    };
+
+    const stepLabel = document.getElementById("stepLabel");
+    const title = document.getElementById("title");
+    const text = document.getElementById("text");
+    const controls = document.querySelectorAll("[data-step]");
+
+    function setStep(step) {
+      Object.values(overlays).forEach(el => el.classList.remove("active"));
+      overlays[step].classList.add("active");
+      stepLabel.textContent = data[step].step;
+      title.textContent = data[step].title;
+      text.textContent = data[step].text;
+
+      document.querySelectorAll(".jump").forEach(btn => {
+        btn.classList.toggle("active-btn", btn.dataset.step === String(step));
+      });
+    }
+
+    controls.forEach(el => {
+      el.addEventListener("click", () => setStep(el.dataset.step));
+    });
+
+    setStep(1);
+  </script>
+</body>
+</html>
